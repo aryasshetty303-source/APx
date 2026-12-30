@@ -1,0 +1,32 @@
+{
+  "id": "/host",
+  "name": "SkyPillar Host Console",
+  "short_name": "SP Host",
+  "description": "Private Host Control Room to manage players, approve deposits and withdrawals, adjust limits, and track referrals.",
+  "start_url": "/host",
+  "scope": "/host",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icons/host-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/host-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/host-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,1990 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minesweeper — SkyPillar Connected Balance</title>
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SkyPillar" />
+  <link rel="manifest" href="/manifest-player.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/player-apple-180.png" />
+  <link rel="icon" type="image/png" href="/icons/player-192.png" />
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --tile-bg: #f8fafc;
+      --tile-hover: #eef2f6;
+      --grid-line: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #6ee7b7;
+
+      --mine-red: #dc2626;
+      --mine-red-bright: #ef4444;
+      --mine-red-dark: #991b1b;
+      --mine-soft: #fef2f2;
+      --mine-hit-bg: #fee2e2;
+      --mine-border: #fca5a5;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean white 3-zone top bar matching SkyPillar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+      height: 64px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 140ms ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .balance-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 140ms ease;
+    }
+
+    .balance-chip:hover {
+      background: var(--emerald-hover);
+    }
+
+    .mute-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mute-btn:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .mute-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+
+    /* Main container */
+    .page {
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    /* Game switcher strip matching SkyPillar */
+    .switcher-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .switcher a {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: background-color 130ms ease, color 130ms ease;
+    }
+
+    .switcher a:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .switcher a.active {
+      background: var(--text);
+      color: #ffffff;
+    }
+
+    .switcher-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    /* Workspace: Controls Left, 5x5 Board Right */
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Balance block */
+    .balance-block {
+      position: relative;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .balance-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    .account-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .balance-value {
+      margin-top: 4px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .wallet-links {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .wallet-links a {
+      color: var(--emerald);
+      text-decoration: none;
+    }
+
+    .wallet-links a:hover {
+      text-decoration: underline;
+    }
+
+    .balance-popup {
+      position: absolute;
+      top: 0;
+      right: 0;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .balance-popup.win {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+      animation: popupFloat 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .balance-popup.loss {
+      background: var(--mine-soft);
+      color: var(--mine-red);
+      border: 1px solid var(--mine-border);
+      animation: popupFloat 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popupFloat {
+      0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+      14% { opacity: 1; transform: translateY(0) scale(1); }
+      72% { opacity: 1; transform: translateY(-6px) scale(1); }
+      100% { opacity: 0; transform: translateY(-16px) scale(0.95); }
+    }
+
+    /* Inline login card if not authenticated */
+    .login-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--tile-bg);
+    }
+
+    .login-box h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .login-box p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .text-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+
+    /* Form fields */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .bet-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .rupee-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .rupee-prefix {
+      position: absolute;
+      left: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .rupee-shell input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px 0 28px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .rupee-shell input:focus {
+      outline: none;
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+
+    .rupee-shell input:disabled {
+      background: var(--surface-soft);
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .quick-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .quick-btn {
+      height: 44px;
+      min-width: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .quick-btn:hover:not(:disabled) {
+      background: var(--surface-soft);
+    }
+
+    .quick-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .mine-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mine-slider {
+      flex: 1;
+      height: 6px;
+      accent-color: var(--mine-red);
+      cursor: pointer;
+    }
+
+    .mine-select {
+      width: 72px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .mine-select:disabled,
+    .mine-slider:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--tile-bg);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      background: var(--mine-soft);
+      border-color: var(--mine-border);
+      color: var(--mine-red);
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .error-banner {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--mine-border);
+      background: var(--mine-soft);
+      color: var(--mine-red-dark);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 50px;
+      border: 0;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background-color 140ms ease, transform 120ms ease, opacity 140ms ease;
+    }
+
+    .primary-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .primary-btn.play {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .primary-btn.play:hover:not(:disabled) {
+      background: var(--emerald-hover);
+    }
+
+    .primary-btn.cashout {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .primary-btn.cashout:hover:not(:disabled) {
+      background: #15803d;
+    }
+
+    .primary-btn.waiting {
+      background: var(--surface-soft);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      cursor: not-allowed;
+    }
+
+    .primary-btn:disabled:not(.waiting) {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover:not(:disabled) {
+      background: var(--surface-soft);
+    }
+
+    .secondary-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Live stats rows */
+    .stats {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .stat-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-val.emerald {
+      color: var(--emerald);
+    }
+
+    .stat-val.red {
+      color: var(--mine-red);
+    }
+
+    /* Right White 5x5 Board with crisp line separation between EVERY block/mine */
+    .board-area {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .board-header {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .status-text {
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .status-text.active {
+      color: var(--emerald);
+    }
+
+    .status-text.win {
+      color: var(--emerald);
+    }
+
+    .status-text.loss {
+      color: var(--mine-red);
+    }
+
+    .board-counts {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .grid-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .grid-wrap.shake {
+      animation: boardShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes boardShake {
+      10%, 90% { transform: translateX(-2px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-5px); }
+      40%, 60% { transform: translateX(5px); }
+    }
+
+    /* Crisp dark-slate separator lines dividing all 25 blocks cleanly */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+      background: var(--grid-line);
+      border: 2px solid var(--grid-line);
+      border-radius: 12px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      padding: 6px;
+      border: 0;
+      background: var(--tile-bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tile:focus-visible {
+      outline: 2px solid var(--emerald);
+      outline-offset: -3px;
+      z-index: 2;
+    }
+
+    .tile.interactive:hover {
+      background: #e2e8f0;
+    }
+
+    .tile.interactive:active {
+      background: #cbd5e1;
+    }
+
+    .tile.idle {
+      cursor: default;
+      background: #f8fafc;
+    }
+
+    .tile-dot {
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid #cbd5e1;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      transition: border-color 130ms ease, transform 130ms ease;
+    }
+
+    .tile.interactive:hover .tile-dot {
+      border-color: var(--emerald);
+      transform: rotate(45deg) scale(1.15);
+    }
+
+    /* Revealed SAFE block: shows gem icon + bold multiplied number + ₹ value */
+    .tile.gem-hit {
+      background: var(--emerald-soft);
+      box-shadow: inset 0 0 0 2px #10b981;
+      cursor: default;
+      animation: revealPop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tile.gem-peek {
+      background: #f8fafc;
+      cursor: default;
+    }
+
+    .tile.gem-peek .tile-gem-svg {
+      opacity: 0.45;
+    }
+
+    .tile-gem-svg {
+      width: 34%;
+      height: 34%;
+      min-width: 22px;
+      min-height: 22px;
+      display: block;
+    }
+
+    .tile-mult {
+      font-size: clamp(13px, 2.3vw, 19px);
+      font-weight: 800;
+      color: var(--emerald-hover);
+      line-height: 1.05;
+    }
+
+    .tile-amount {
+      font-size: clamp(9px, 1.35vw, 11px);
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.05;
+    }
+
+    /* Revealed MINE block: bold RED mine inside crisp line-separated block */
+    .tile.mine-hit {
+      background: var(--mine-hit-bg);
+      box-shadow: inset 0 0 0 2.5px var(--mine-red);
+      cursor: default;
+      animation: revealPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tile.mine-peek {
+      background: var(--mine-soft);
+      cursor: default;
+      animation: revealFade 220ms ease;
+    }
+
+    .tile-mine-svg {
+      width: 46%;
+      height: 46%;
+      min-width: 28px;
+      min-height: 28px;
+      display: block;
+    }
+
+    .tile-mine-label {
+      font-size: clamp(9px, 1.25vw, 10px);
+      font-weight: 800;
+      color: var(--mine-red);
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+
+    @keyframes revealPop {
+      0% { transform: scale(0.9); opacity: 0.6; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes revealFade {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    /* Floating Cash Out Banner */
+    .toast-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast-overlay.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .toast-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid var(--emerald);
+      border-radius: 16px;
+      padding: 18px 28px;
+      text-align: center;
+      box-shadow: 0 20px 44px -16px rgba(15, 23, 42, 0.35);
+    }
+
+    .toast-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .toast-mult {
+      margin-top: 2px;
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.05;
+    }
+
+    .toast-payout {
+      margin-top: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--emerald-hover);
+    }
+
+    /* History Strip */
+    .history-wrap {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .history-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .hist-item {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .hist-item.win {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-hover);
+    }
+
+    .hist-item.loss {
+      background: var(--mine-soft);
+      border-color: var(--mine-border);
+      color: var(--mine-red);
+    }
+
+    .hist-empty {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .footnote {
+      width: 100%;
+      max-width: 560px;
+      font-size: 12px;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .board-area {
+        order: -1;
+        padding: 16px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tile,
+      .toast-overlay,
+      .balance-popup,
+      .grid-wrap.shake {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">SkyPillar</a>
+
+      <nav id="topNavLinks" class="nav-links" aria-label="Primary navigation" style="display:none">
+        <a href="/minesweeper" class="active">Minesweeper</a>
+        <a href="/">SkyPillar</a>
+        <a href="/#how-it-works">Rules</a>
+        <a href="/#leaderboard">Leaderboard</a>
+      </nav>
+
+      <div class="topbar-right">
+        <button id="muteBtn" class="mute-btn" type="button" aria-label="Toggle sound">
+          <svg id="soundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg id="soundOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="muteText">Sound</span>
+        </button>
+
+        <a href="/" id="headerBalanceLink" class="balance-chip mono" style="display:none">₹0</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div id="switcherRow" class="switcher-row" style="display:none">
+      <div class="switcher" role="navigation" aria-label="Choose game">
+        <a href="/minesweeper" class="active">Minesweeper</a>
+        <a href="/">SkyPillar</a>
+      </div>
+      <span class="switcher-hint">Connected directly to your SkyPillar wallet balance</span>
+    </div>
+
+    <!-- Clean Mobile Number + Password Login Gate (No game shown before login) -->
+    <section id="authGate" style="max-width:420px;margin:48px auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;box-shadow:0 4px 16px rgba(15,23,42,.04);display:none">
+      <h1 id="authHeading" style="font-size:24px;font-weight:800;color:#0f172a;text-align:center;margin:0">Sign in to play</h1>
+      <p style="font-size:13px;color:#475569;text-align:center;margin:8px 0 18px">Use your mobile number and password. One unique account per mobile number.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;background:#f1f5f9;border-radius:10px;padding:4px;margin-bottom:16px">
+        <button id="authTabLogin" type="button" style="border:none;border-radius:8px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,.08)">Sign In</button>
+        <button id="authTabSignup" type="button" style="border:none;border-radius:8px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:#475569">Create Account</button>
+      </div>
+      <div id="gateError" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;border-radius:10px;padding:10px 12px;margin-bottom:14px"></div>
+
+      <form id="passwordAuthForm" style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <label for="authPhoneInput" class="label" style="display:block;margin-bottom:6px">Mobile number (+91)</label>
+          <input id="authPhoneInput" class="text-input mono" type="tel" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel" />
+        </div>
+        <div id="authNameWrap" style="display:none">
+          <label for="authNameInput" class="label" style="display:block;margin-bottom:6px">Username</label>
+          <input id="authNameInput" class="text-input" type="text" placeholder="e.g. Rohan, Ayesha, Kabir" maxlength="24" autocomplete="name" />
+        </div>
+        <div>
+          <label for="authPasswordInput" id="authPasswordLabel" class="label" style="display:block;margin-bottom:6px">Password</label>
+          <input id="authPasswordInput" class="text-input" type="password" placeholder="Enter your password" maxlength="128" autocomplete="current-password" />
+        </div>
+        <div id="authConfirmWrap" style="display:none">
+          <label for="authConfirmInput" class="label" style="display:block;margin-bottom:6px">Confirm password</label>
+          <input id="authConfirmInput" class="text-input" type="password" placeholder="Re-enter your password" maxlength="128" autocomplete="new-password" />
+        </div>
+        <div id="authRefWrap" style="display:none">
+          <label for="authRefInput" class="label" style="display:block;margin-bottom:6px">Referral code (optional)</label>
+          <input id="authRefInput" class="text-input mono" type="text" placeholder="e.g. SP-ABCD" maxlength="16" style="text-transform:uppercase" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="primary-btn play" style="height:44px">Sign In</button>
+      </form>
+    </section>
+
+    <div id="workspace" class="workspace" style="display:none">
+      <!-- Left Control Panel -->
+      <aside class="panel" aria-label="Minesweeper controls">
+        <div class="balance-block">
+          <div class="balance-head">
+            <span class="label">Connected Balance</span>
+            <span id="accountTag" class="account-tag mono">Not logged in</span>
+          </div>
+          <div class="balance-value mono" id="balanceText">₹0.00</div>
+          <div id="balancePopup" class="balance-popup mono" role="status" aria-live="polite"></div>
+          <div class="wallet-links">
+            <a href="/">Deposit on SkyPillar</a>
+            <a href="/">Withdraw</a>
+          </div>
+        </div>
+
+        <!-- Game Controls -->
+        <div id="gameControls" style="display:flex;flex-direction:column;gap:18px">
+          <div class="field">
+            <div class="field-row">
+              <label class="label" for="betInput">Bet Amount (₹)</label>
+              <span class="field-meta mono" id="betMeta">Min ₹5</span>
+            </div>
+            <div class="bet-row">
+              <div class="rupee-shell">
+                <span class="rupee-prefix">₹</span>
+                <input id="betInput" class="mono" type="number" min="5" max="10000" step="1" value="10" inputmode="decimal" />
+              </div>
+              <div class="quick-group">
+                <button id="halfBtn" class="quick-btn" type="button">1/2</button>
+                <button id="doubleBtn" class="quick-btn" type="button">2×</button>
+                <button id="maxBtn" class="quick-btn" type="button">Max</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label class="label" for="mineSlider">Hidden Mines (3–24)</label>
+              <span class="field-meta mono" id="safeCountText">22 safe blocks</span>
+            </div>
+            <div class="mine-controls">
+              <input id="mineSlider" class="mine-slider" type="range" min="3" max="24" step="1" value="3" />
+              <select id="mineSelect" class="mine-select mono" aria-label="Select number of mines"></select>
+            </div>
+            <div class="presets">
+              <button class="preset-btn mono" data-mines="3" type="button">3</button>
+              <button class="preset-btn mono" data-mines="5" type="button">5</button>
+              <button class="preset-btn mono" data-mines="10" type="button">10</button>
+              <button class="preset-btn mono" data-mines="15" type="button">15</button>
+              <button class="preset-btn mono" data-mines="24" type="button">24</button>
+            </div>
+          </div>
+
+          <div id="errorBanner" class="error-banner" role="alert"></div>
+
+          <div class="actions">
+            <button id="primaryBtn" class="primary-btn play" type="button">Start Round</button>
+            <button id="randomBtn" class="secondary-btn" type="button" style="display:none">Pick Random Block</button>
+          </div>
+
+          <div class="stats" aria-live="polite">
+            <div class="stat-row">
+              <span>Current Multiplier</span>
+              <span id="currentMultText" class="stat-val mono">—</span>
+            </div>
+            <div class="stat-row">
+              <span>Next Block Multiplier</span>
+              <span id="nextMultText" class="stat-val emerald mono">1.10×</span>
+            </div>
+            <div class="stat-row">
+              <span>Live Cash Out Value</span>
+              <span id="cashoutText" class="stat-val emerald mono">₹0.00</span>
+            </div>
+            <div class="stat-row">
+              <span>Safe Block Odds</span>
+              <span id="oddsText" class="stat-val mono">88.0%</span>
+            </div>
+            <div class="stat-row">
+              <span>Max Win Multiplier</span>
+              <span id="maxMultText" class="stat-val red mono">2,226.40×</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right 5x5 White Block Grid -->
+      <section class="board-area" aria-label="5 by 5 Minesweeper board">
+        <div class="board-header">
+          <span id="statusText" class="status-text">Set your bet and mines, then start a round</span>
+          <span id="boardCounts" class="board-counts mono">0 / 22 safe · 3 mines</span>
+        </div>
+
+        <div id="gridWrap" class="grid-wrap">
+          <div id="grid" class="grid" role="grid" aria-label="5 by 5 mine blocks"></div>
+
+          <div id="toastOverlay" class="toast-overlay" aria-live="polite">
+            <div class="toast-card">
+              <div id="toastKicker" class="toast-kicker">Cashed Out</div>
+              <div id="toastMult" class="toast-mult mono">1.45×</div>
+              <div id="toastPayout" class="toast-payout mono">+₹14.50</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-wrap">
+          <span class="history-label">Recent</span>
+          <div id="historyList" class="history-list">
+            <span class="hist-empty">No completed rounds yet</span>
+          </div>
+        </div>
+
+        <p class="footnote">
+          Mines are shown in red inside separated blocks when revealed. Every correct block displays its exact multiplied number. Exact probability scaling (3 mines starts at 1.10×).
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const TOKEN_KEY = 'skypillar_player_token';
+      const GRID_SIZE = 25;
+      const MIN_MINES = 3;
+      const MAX_MINES = 24;
+      const DEFAULT_MIN_BET = 5;
+      const DEFAULT_MAX_BET = 10000;
+      const HOUSE_FACTOR = 0.968;
+
+      const GEM_SVG = `
+        <svg class="tile-gem-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <polygon points="18,12 46,12 58,26 32,56 6,26" fill="#059669"/>
+          <polygon points="18,12 46,12 40,26 24,26" fill="#6ee7b7"/>
+          <polygon points="46,12 58,26 40,26" fill="#10b981"/>
+          <polygon points="18,12 24,26 6,26" fill="#34d399"/>
+          <polygon points="24,26 40,26 32,56" fill="#10b981"/>
+          <polygon points="40,26 58,26 32,56" fill="#047857"/>
+          <polygon points="6,26 24,26 32,56" fill="#059669"/>
+        </svg>`;
+
+      // Bold vivid RED mine icon clearly distinguishable inside each separated block
+      const MINE_SVG = `
+        <svg class="tile-mine-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <g stroke="#dc2626" stroke-width="5" stroke-linecap="round">
+            <line x1="32" y1="6" x2="32" y2="15"/>
+            <line x1="32" y1="49" x2="32" y2="58"/>
+            <line x1="6" y1="32" x2="15" y2="32"/>
+            <line x1="49" y1="32" x2="58" y2="32"/>
+            <line x1="13" y1="13" x2="20" y2="20"/>
+            <line x1="44" y1="44" x2="51" y2="51"/>
+            <line x1="51" y1="13" x2="44" y2="20"/>
+            <line x1="20" y1="44" x2="13" y2="51"/>
+          </g>
+          <circle cx="32" cy="32" r="19" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="8" fill="#fca5a5"/>
+          <circle cx="32" cy="32" r="4" fill="#ffffff"/>
+          <circle cx="24" cy="23" r="3" fill="rgba(255,255,255,0.45)"/>
+        </svg>`;
+
+      const state = {
+        token: localStorage.getItem(TOKEN_KEY) || null,
+        player: null,
+        balance: 0,
+        minBet: DEFAULT_MIN_BET,
+        maxBet: DEFAULT_MAX_BET,
+        bet: 10,
+        mines: 3,
+        muted: false,
+        phase: 'idle', // 'idle' | 'playing' | 'won' | 'lost'
+        activeRound: null, // from server
+        busy: false,
+        // End-of-round visual snapshot (shows mines in red & multipliers in safe blocks)
+        lastMinePositions: new Set(),
+        lastHitMine: -1,
+        lastRevealedTiles: new Set(),
+        lastRevealedMultipliers: {},
+        lastBet: 0,
+        lastMines: 3,
+        lastWinMult: 0,
+        lastWinPayout: 0,
+        history: [],
+      };
+
+      const el = {
+        topNavLinks: document.getElementById('topNavLinks'),
+        switcherRow: document.getElementById('switcherRow'),
+        authGate: document.getElementById('authGate'),
+        authHeading: document.getElementById('authHeading'),
+        authTabLogin: document.getElementById('authTabLogin'),
+        authTabSignup: document.getElementById('authTabSignup'),
+        gateError: document.getElementById('gateError'),
+        passwordAuthForm: document.getElementById('passwordAuthForm'),
+        authPhoneInput: document.getElementById('authPhoneInput'),
+        authNameWrap: document.getElementById('authNameWrap'),
+        authNameInput: document.getElementById('authNameInput'),
+        authPasswordLabel: document.getElementById('authPasswordLabel'),
+        authPasswordInput: document.getElementById('authPasswordInput'),
+        authConfirmWrap: document.getElementById('authConfirmWrap'),
+        authConfirmInput: document.getElementById('authConfirmInput'),
+        authRefWrap: document.getElementById('authRefWrap'),
+        authRefInput: document.getElementById('authRefInput'),
+        authSubmitBtn: document.getElementById('authSubmitBtn'),
+        workspace: document.getElementById('workspace'),
+        headerBalanceLink: document.getElementById('headerBalanceLink'),
+        accountTag: document.getElementById('accountTag'),
+        balanceText: document.getElementById('balanceText'),
+        balancePopup: document.getElementById('balancePopup'),
+        gameControls: document.getElementById('gameControls'),
+        betInput: document.getElementById('betInput'),
+        betMeta: document.getElementById('betMeta'),
+        halfBtn: document.getElementById('halfBtn'),
+        doubleBtn: document.getElementById('doubleBtn'),
+        maxBtn: document.getElementById('maxBtn'),
+        mineSlider: document.getElementById('mineSlider'),
+        mineSelect: document.getElementById('mineSelect'),
+        safeCountText: document.getElementById('safeCountText'),
+        presetBtns: Array.from(document.querySelectorAll('.preset-btn')),
+        errorBanner: document.getElementById('errorBanner'),
+        primaryBtn: document.getElementById('primaryBtn'),
+        randomBtn: document.getElementById('randomBtn'),
+        currentMultText: document.getElementById('currentMultText'),
+        nextMultText: document.getElementById('nextMultText'),
+        cashoutText: document.getElementById('cashoutText'),
+        oddsText: document.getElementById('oddsText'),
+        maxMultText: document.getElementById('maxMultText'),
+        statusText: document.getElementById('statusText'),
+        boardCounts: document.getElementById('boardCounts'),
+        gridWrap: document.getElementById('gridWrap'),
+        grid: document.getElementById('grid'),
+        toastOverlay: document.getElementById('toastOverlay'),
+        toastKicker: document.getElementById('toastKicker'),
+        toastMult: document.getElementById('toastMult'),
+        toastPayout: document.getElementById('toastPayout'),
+        historyList: document.getElementById('historyList'),
+        muteBtn: document.getElementById('muteBtn'),
+        soundOn: document.getElementById('soundOn'),
+        soundOff: document.getElementById('soundOff'),
+        muteText: document.getElementById('muteText'),
+      };
+
+      const tileEls = [];
+      let toastTimer = null;
+      let audioCtx = null;
+      let ws = null;
+
+      function playTone(freq, duration, type, gainPeak, delay) {
+        if (state.muted) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const start = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(gainPeak || 0.07, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+
+      function playGemSound(count) {
+        const freq = 523.25 * Math.pow(2, Math.min(18, count - 1) / 12);
+        playTone(freq, 0.16, 'sine', 0.08, 0);
+        playTone(freq * 1.5, 0.12, 'triangle', 0.04, 0.025);
+      }
+
+      function playMineSound() {
+        playTone(150, 0.34, 'sawtooth', 0.11, 0);
+        playTone(65, 0.38, 'square', 0.06, 0.04);
+      }
+
+      function playCashoutSound() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+          playTone(n, 0.22, 'triangle', 0.07, idx * 0.05);
+        });
+      }
+
+      function calcMultiplier(mines, safeRevealed) {
+        if (safeRevealed <= 0) return 1;
+        const safeTotal = GRID_SIZE - mines;
+        let prob = 1;
+        for (let i = 0; i < Math.min(safeTotal, safeRevealed); i++) {
+          prob *= (safeTotal - i) / (GRID_SIZE - i);
+        }
+        return Math.floor((HOUSE_FACTOR / prob) * 100 + 1e-9) / 100;
+      }
+
+      function nextOddsPercent(mines, safeRevealed) {
+        const rem = GRID_SIZE - safeRevealed;
+        const remSafe = GRID_SIZE - mines - safeRevealed;
+        if (rem <= 0 || remSafe <= 0) return 0;
+        return (remSafe / rem) * 100;
+      }
+
+      function roundMoney(v) {
+        return Math.floor(v * 100 + 1e-9) / 100;
+      }
+
+      function formatRupees(v) {
+        const r = Number(v || 0);
+        return Number.isInteger(r) ? `₹${r.toLocaleString()}` : `₹${r.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      function formatMult(m) {
+        return m >= 1000
+          ? m.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '×'
+          : m.toFixed(2) + '×';
+      }
+
+      function showError(msg) {
+        if (!msg) {
+          el.errorBanner.textContent = '';
+          el.errorBanner.classList.remove('visible');
+          return;
+        }
+        el.errorBanner.textContent = msg;
+        el.errorBanner.classList.add('visible');
+      }
+
+      function triggerBalancePopup(text, kind) {
+        el.balancePopup.className = 'balance-popup mono';
+        void el.balancePopup.offsetWidth;
+        el.balancePopup.textContent = text;
+        el.balancePopup.classList.add(kind);
+      }
+
+      function showCashoutToast(kicker, mult, payout) {
+        if (toastTimer) window.clearTimeout(toastTimer);
+        el.toastKicker.textContent = kicker;
+        el.toastMult.textContent = formatMult(mult);
+        el.toastPayout.textContent = `+${formatRupees(payout)}`;
+        el.toastOverlay.classList.add('visible');
+        toastTimer = window.setTimeout(() => {
+          el.toastOverlay.classList.remove('visible');
+        }, 2500);
+      }
+
+      function hideToast() {
+        if (toastTimer) window.clearTimeout(toastTimer);
+        el.toastOverlay.classList.remove('visible');
+      }
+
+      function initMineSelect() {
+        const frag = document.createDocumentFragment();
+        for (let m = MIN_MINES; m <= MAX_MINES; m++) {
+          const opt = document.createElement('option');
+          opt.value = String(m);
+          opt.textContent = String(m);
+          frag.appendChild(opt);
+        }
+        el.mineSelect.appendChild(frag);
+      }
+
+      function initGrid() {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < GRID_SIZE; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tile idle';
+          btn.setAttribute('role', 'gridcell');
+          btn.setAttribute('aria-label', `Block ${i + 1}`);
+          btn.innerHTML = '<span class="tile-dot"></span>';
+          btn.addEventListener('click', () => handleTileClick(i));
+          tileEls.push(btn);
+          frag.appendChild(btn);
+        }
+        el.grid.appendChild(frag);
+      }
+
+      function renderBoard() {
+        const isPlaying = state.phase === 'playing' && state.activeRound;
+        const roundEnded = state.phase === 'won' || state.phase === 'lost';
+
+        for (let i = 0; i < GRID_SIZE; i++) {
+          const tile = tileEls[i];
+          if (isPlaying) {
+            const revealed = state.activeRound.revealedTiles.includes(i);
+            if (revealed) {
+              const mult = state.activeRound.revealedMultipliers[String(i)] || 1;
+              const val = roundMoney(state.activeRound.betAmount * mult);
+              tile.className = 'tile gem-hit';
+              tile.disabled = true;
+              tile.innerHTML = `${GEM_SVG}<span class="tile-mult mono">${formatMult(mult)}</span><span class="tile-amount mono">${formatRupees(val)}</span>`;
+              tile.setAttribute('aria-label', `Block ${i + 1}: Safe ${formatMult(mult)}`);
+            } else {
+              tile.className = 'tile interactive';
+              tile.disabled = state.busy;
+              tile.innerHTML = '<span class="tile-dot"></span>';
+              tile.setAttribute('aria-label', `Block ${i + 1}: Hidden`);
+            }
+          } else if (roundEnded) {
+            const wasSafe = state.lastRevealedTiles.has(i);
+            const isMine = state.lastMinePositions.has(i);
+            tile.disabled = true;
+            if (wasSafe) {
+              const mult = state.lastRevealedMultipliers[String(i)] || 1;
+              const val = roundMoney(state.lastBet * mult);
+              tile.className = 'tile gem-hit';
+              tile.innerHTML = `${GEM_SVG}<span class="tile-mult mono">${formatMult(mult)}</span><span class="tile-amount mono">${formatRupees(val)}</span>`;
+            } else if (isMine) {
+              tile.className = i === state.lastHitMine ? 'tile mine-hit' : 'tile mine-peek';
+              tile.innerHTML = `${MINE_SVG}<span class="tile-mine-label">MINE</span>`;
+            } else {
+              tile.className = 'tile gem-peek';
+              tile.innerHTML = GEM_SVG;
+            }
+          } else {
+            tile.className = 'tile idle';
+            tile.disabled = true;
+            tile.innerHTML = '<span class="tile-dot"></span>';
+            tile.setAttribute('aria-label', `Block ${i + 1}`);
+          }
+        }
+      }
+
+      function renderHistory() {
+        el.historyList.innerHTML = '';
+        if (!state.history.length) {
+          el.historyList.innerHTML = '<span class="hist-empty">No completed rounds yet</span>';
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        state.history.slice(0, 10).forEach((h) => {
+          const span = document.createElement('span');
+          span.className = `hist-item mono ${h.won ? 'win' : 'loss'}`;
+          span.textContent = h.won
+            ? `${formatMult(h.multiplier)} · +${formatRupees(h.payout)}`
+            : `Mine · −${formatRupees(h.betAmount)}`;
+          frag.appendChild(span);
+        });
+        el.historyList.appendChild(frag);
+      }
+
+      function updateUI() {
+        const loggedIn = Boolean(state.player && state.token);
+        const isPlaying = state.phase === 'playing' && Boolean(state.activeRound);
+        const minesForCalc = isPlaying ? state.activeRound.minesCount : state.mines;
+        const safeTotal = GRID_SIZE - minesForCalc;
+        const safeFound = isPlaying ? state.activeRound.revealedTiles.length : state.lastRevealedTiles.size;
+
+        el.balanceText.textContent = formatRupees(state.balance);
+        el.headerBalanceLink.textContent = formatRupees(state.balance);
+        el.accountTag.textContent = loggedIn ? `@${state.player.loginId}` : 'Not logged in';
+        el.topNavLinks.style.display = loggedIn ? '' : 'none';
+        el.switcherRow.style.display = loggedIn ? '' : 'none';
+        el.headerBalanceLink.style.display = loggedIn ? '' : 'none';
+        el.authGate.style.display = loggedIn ? 'none' : 'block';
+        el.workspace.style.display = loggedIn ? '' : 'none';
+        el.gameControls.style.display = loggedIn ? 'flex' : 'none';
+
+        // Lock controls while round is active
+        el.betInput.disabled = isPlaying || !loggedIn;
+        el.betInput.min = String(state.minBet);
+        el.betInput.max = String(state.maxBet);
+        el.halfBtn.disabled = isPlaying || !loggedIn;
+        el.doubleBtn.disabled = isPlaying || !loggedIn;
+        el.maxBtn.disabled = isPlaying || !loggedIn || state.balance < state.minBet;
+        el.mineSlider.disabled = isPlaying || !loggedIn;
+        el.mineSelect.disabled = isPlaying || !loggedIn;
+        el.presetBtns.forEach((b) => {
+          b.disabled = isPlaying || !loggedIn;
+          b.classList.toggle('active', Number(b.dataset.mines) === state.mines);
+        });
+
+        el.mineSlider.value = String(state.mines);
+        el.mineSelect.value = String(state.mines);
+        el.safeCountText.textContent = `${GRID_SIZE - state.mines} safe block${GRID_SIZE - state.mines === 1 ? '' : 's'}`;
+        el.betMeta.textContent = `${formatRupees(state.minBet)}–${formatRupees(state.maxBet)} · Bal ${formatRupees(state.balance)}`;
+
+        if (isPlaying) {
+          const curMult = safeFound > 0 ? state.activeRound.currentMultiplier : 1;
+          const nextMult = state.activeRound.nextMultiplier;
+          const liveCashout = state.activeRound.cashoutValue;
+          el.currentMultText.textContent = safeFound > 0 ? formatMult(curMult) : '1.00×';
+          el.nextMultText.textContent = formatMult(nextMult);
+          el.cashoutText.textContent = formatRupees(liveCashout);
+          el.oddsText.textContent = `${Number(state.activeRound.nextOdds).toFixed(1)}%`;
+          el.randomBtn.style.display = 'block';
+          el.randomBtn.disabled = state.busy;
+
+          if (safeFound > 0) {
+            el.primaryBtn.className = 'primary-btn cashout mono';
+            el.primaryBtn.disabled = state.busy;
+            el.primaryBtn.textContent = `Cash Out · ${formatRupees(liveCashout)}`;
+          } else {
+            el.primaryBtn.className = 'primary-btn waiting';
+            el.primaryBtn.disabled = true;
+            el.primaryBtn.textContent = 'Click a block to cash out';
+          }
+        } else {
+          el.randomBtn.style.display = 'none';
+          el.currentMultText.textContent = state.phase === 'won' ? formatMult(state.lastWinMult) : '—';
+          el.nextMultText.textContent = formatMult(calcMultiplier(state.mines, 1));
+          el.cashoutText.textContent = state.phase === 'won' ? `+${formatRupees(state.lastWinPayout)}` : '₹0.00';
+          el.oddsText.textContent = `${nextOddsPercent(state.mines, 0).toFixed(1)}%`;
+          el.primaryBtn.className = 'primary-btn play';
+          el.primaryBtn.disabled = state.busy || !loggedIn || state.balance < state.minBet;
+          el.primaryBtn.textContent = state.balance < state.minBet
+            ? 'Deposit on SkyPillar to Play'
+            : state.phase === 'idle'
+              ? 'Start Round'
+              : 'Play Again';
+        }
+        el.maxMultText.textContent = formatMult(calcMultiplier(minesForCalc, safeTotal));
+
+        // Status line
+        el.statusText.className = 'status-text';
+        if (!loggedIn) {
+          el.statusText.textContent = 'Log in with your SkyPillar account to play';
+          el.boardCounts.textContent = `${GRID_SIZE - state.mines} safe · ${state.mines} mines`;
+        } else if (isPlaying) {
+          el.statusText.classList.add('active');
+          el.statusText.textContent = safeFound > 0
+            ? `Active · ${formatMult(state.activeRound.currentMultiplier)} live (${formatRupees(state.activeRound.cashoutValue)})`
+            : `Active · Avoid ${state.activeRound.minesCount} hidden red mines`;
+          el.boardCounts.textContent = `${safeFound} / ${safeTotal} safe · ${state.activeRound.minesCount} mines`;
+        } else if (state.phase === 'won') {
+          el.statusText.classList.add('win');
+          el.statusText.textContent = `Cashed out at ${formatMult(state.lastWinMult)} · Won ${formatRupees(state.lastWinPayout)}`;
+          el.boardCounts.textContent = `${safeFound} / ${safeTotal} safe · ${state.lastMines} mines`;
+        } else if (state.phase === 'lost') {
+          el.statusText.classList.add('loss');
+          el.statusText.textContent = `Mine hit · Lost ${formatRupees(state.lastBet)}`;
+          el.boardCounts.textContent = `${safeFound} / ${safeTotal} safe · ${state.lastMines} mines`;
+        } else {
+          el.statusText.textContent = 'Set your bet and mines, then start a round';
+          el.boardCounts.textContent = `0 / ${safeTotal} safe · ${state.mines} mines`;
+        }
+
+        renderBoard();
+      }
+
+      async function api(url, options) {
+        const res = await fetch(url, {
+          ...(options || {}),
+          headers: {
+            'Content-Type': 'application/json',
+            ...(state.token ? { 'x-player-token': state.token } : {}),
+            ...((options && options.headers) || {}),
+          },
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, status: res.status, data };
+      }
+
+      function connectWalletSocket() {
+        if (!state.token) return;
+        if (ws) {
+          ws.close();
+          ws = null;
+        }
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: 'auth:player', token: state.token }));
+        };
+        ws.onmessage = (evt) => {
+          let msg;
+          try { msg = JSON.parse(String(evt.data)); } catch { return; }
+          if (msg.type === 'wallet:update' && typeof msg.balance === 'number') {
+            state.balance = msg.balance;
+            updateUI();
+          } else if (msg.type === 'player:sync' && msg.player) {
+            state.player = msg.player;
+            state.balance = msg.player.balance;
+            if (msg.settings) {
+              if (typeof msg.settings.minesMinBet === 'number') state.minBet = msg.settings.minesMinBet;
+              if (typeof msg.settings.minesMaxBet === 'number') state.maxBet = msg.settings.minesMaxBet;
+            }
+            updateUI();
+          } else if (msg.type === 'settings:update' && msg.settings) {
+            if (typeof msg.settings.minesMinBet === 'number') state.minBet = msg.settings.minesMinBet;
+            if (typeof msg.settings.minesMaxBet === 'number') state.maxBet = msg.settings.minesMaxBet;
+            updateUI();
+          }
+        };
+      }
+
+      async function loadState() {
+        if (!state.token) {
+          updateUI();
+          return;
+        }
+        const { ok, status, data } = await api('/api/mines/state');
+        if (!ok) {
+          if (status === 401) {
+            localStorage.removeItem(TOKEN_KEY);
+            state.token = null;
+            state.player = null;
+          }
+          updateUI();
+          return;
+        }
+        state.player = data.player;
+        state.balance = data.balance;
+        if (data.limits) {
+          if (typeof data.limits.minBet === 'number') state.minBet = data.limits.minBet;
+          if (typeof data.limits.maxBet === 'number') state.maxBet = data.limits.maxBet;
+        }
+        state.history = Array.isArray(data.history) ? data.history : [];
+        if (data.activeRound) {
+          state.activeRound = data.activeRound;
+          state.phase = 'playing';
+          state.mines = data.activeRound.minesCount;
+          state.bet = data.activeRound.betAmount;
+          el.betInput.value = String(data.activeRound.betAmount);
+        } else {
+          state.activeRound = null;
+          state.phase = 'idle';
+          const clampedBet = Math.max(state.minBet, Math.min(state.maxBet, Number(el.betInput.value) || state.bet));
+          state.bet = clampedBet;
+          el.betInput.value = String(clampedBet);
+        }
+        renderHistory();
+        updateUI();
+        connectWalletSocket();
+      }
+
+      async function handleStartRound() {
+        showError('');
+        hideToast();
+        const rawBet = Number(el.betInput.value);
+        if (!Number.isFinite(rawBet) || rawBet < state.minBet) {
+          showError(`Enter a bet of at least ${formatRupees(state.minBet)}.`);
+          return;
+        }
+        if (rawBet > state.maxBet) {
+          showError(`Maximum bet for Minesweeper is ${formatRupees(state.maxBet)}.`);
+          return;
+        }
+        if (rawBet > state.balance) {
+          showError(`Insufficient SkyPillar balance (${formatRupees(state.balance)} available).`);
+          return;
+        }
+        state.busy = true;
+        updateUI();
+        const { ok, data } = await api('/api/mines/start', {
+          method: 'POST',
+          body: JSON.stringify({ betAmount: roundMoney(rawBet), minesCount: state.mines }),
+        });
+        state.busy = false;
+        if (!ok) {
+          showError(data.error || 'Could not start round.');
+          if (data.activeRound) {
+            state.activeRound = data.activeRound;
+            state.phase = 'playing';
+          }
+          updateUI();
+          return;
+        }
+        state.player = data.player;
+        state.balance = data.balance;
+        state.activeRound = data.activeRound;
+        state.phase = 'playing';
+        state.lastMinePositions = new Set();
+        state.lastRevealedTiles = new Set();
+        state.lastRevealedMultipliers = {};
+        state.lastHitMine = -1;
+        triggerBalancePopup(`−${formatRupees(rawBet)}`, 'loss');
+        playTone(440, 0.08, 'triangle', 0.05, 0);
+        updateUI();
+      }
+
+      async function handleTileClick(index) {
+        if (state.phase !== 'playing' || !state.activeRound || state.busy) return;
+        if (state.activeRound.revealedTiles.includes(index)) return;
+        showError('');
+        state.busy = true;
+        updateUI();
+
+        const { ok, data } = await api('/api/mines/reveal', {
+          method: 'POST',
+          body: JSON.stringify({ index }),
+        });
+        state.busy = false;
+        if (!ok) {
+          showError(data.error || 'Could not reveal block.');
+          updateUI();
+          return;
+        }
+
+        state.player = data.player;
+        state.balance = data.balance;
+
+        if (data.result === 'gem') {
+          state.activeRound = data.activeRound;
+          playGemSound(data.activeRound.revealedTiles.length);
+          updateUI();
+        } else if (data.result === 'mine') {
+          state.activeRound = null;
+          state.phase = 'lost';
+          state.lastMinePositions = new Set(data.minePositions || []);
+          state.lastRevealedTiles = new Set(data.revealedTiles || []);
+          state.lastRevealedMultipliers = data.revealedMultipliers || {};
+          state.lastHitMine = data.index;
+          state.lastBet = data.betAmount;
+          state.lastMines = data.minesCount;
+          state.history = data.history || state.history;
+          el.gridWrap.classList.remove('shake');
+          void el.gridWrap.offsetWidth;
+          el.gridWrap.classList.add('shake');
+          playMineSound();
+          renderHistory();
+          updateUI();
+        } else if (data.result === 'clear') {
+          state.activeRound = null;
+          state.phase = 'won';
+          state.lastMinePositions = new Set(data.minePositions || []);
+          state.lastRevealedTiles = new Set(data.revealedTiles || []);
+          state.lastRevealedMultipliers = data.revealedMultipliers || {};
+          state.lastHitMine = -1;
+          state.lastBet = data.betAmount;
+          state.lastMines = data.minesCount;
+          state.lastWinMult = data.multiplier;
+          state.lastWinPayout = data.payout;
+          state.history = data.history || state.history;
+          triggerBalancePopup(`+${formatRupees(data.payout)}`, 'win');
+          showCashoutToast('Board Cleared!', data.multiplier, data.payout);
+          playCashoutSound();
+          renderHistory();
+          updateUI();
+        }
+      }
+
+      async function handleCashout() {
+        if (state.phase !== 'playing' || !state.activeRound || state.busy) return;
+        if (!state.activeRound.revealedTiles.length) return;
+        showError('');
+        state.busy = true;
+        updateUI();
+
+        const { ok, data } = await api('/api/mines/cashout', { method: 'POST' });
+        state.busy = false;
+        if (!ok) {
+          showError(data.error || 'Could not cash out.');
+          updateUI();
+          return;
+        }
+
+        state.player = data.player;
+        state.balance = data.balance;
+        state.activeRound = null;
+        state.phase = 'won';
+        state.lastMinePositions = new Set(data.minePositions || []);
+        state.lastRevealedTiles = new Set(data.revealedTiles || []);
+        state.lastRevealedMultipliers = data.revealedMultipliers || {};
+        state.lastHitMine = -1;
+        state.lastBet = data.betAmount;
+        state.lastMines = data.minesCount;
+        state.lastWinMult = data.multiplier;
+        state.lastWinPayout = data.payout;
+        state.history = data.history || state.history;
+        triggerBalancePopup(`+${formatRupees(data.payout)}`, 'win');
+        showCashoutToast('Cashed Out', data.multiplier, data.payout);
+        playCashoutSound();
+        renderHistory();
+        updateUI();
+      }
+
+      function handleRandomBlock() {
+        if (state.phase !== 'playing' || !state.activeRound || state.busy) return;
+        const candidates = [];
+        for (let i = 0; i < GRID_SIZE; i++) {
+          if (!state.activeRound.revealedTiles.includes(i)) candidates.push(i);
+        }
+        if (!candidates.length) return;
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        handleTileClick(pick);
+      }
+
+      // Mobile Number + Password Login / Signup handlers (No OTP)
+      let authMode = 'login';
+      function showGateError(msg) {
+        if (!msg) {
+          el.gateError.style.display = 'none';
+          el.gateError.textContent = '';
+          return;
+        }
+        el.gateError.textContent = msg;
+        el.gateError.style.display = 'block';
+      }
+      function setAuthMode(mode) {
+        authMode = mode;
+        const isSignup = mode === 'signup';
+        showGateError('');
+        el.authHeading.textContent = isSignup ? 'Create your account' : 'Sign in to play';
+        el.authTabLogin.style.background = isSignup ? 'transparent' : '#fff';
+        el.authTabLogin.style.color = isSignup ? '#475569' : '#0f172a';
+        el.authTabLogin.style.boxShadow = isSignup ? 'none' : '0 1px 2px rgba(15,23,42,.08)';
+        el.authTabSignup.style.background = isSignup ? '#fff' : 'transparent';
+        el.authTabSignup.style.color = isSignup ? '#0f172a' : '#475569';
+        el.authTabSignup.style.boxShadow = isSignup ? '0 1px 2px rgba(15,23,42,.08)' : 'none';
+        el.authNameWrap.style.display = isSignup ? 'block' : 'none';
+        el.authConfirmWrap.style.display = isSignup ? 'block' : 'none';
+        el.authRefWrap.style.display = isSignup ? 'block' : 'none';
+        el.authPasswordLabel.textContent = isSignup ? 'Set password' : 'Password';
+        el.authPasswordInput.placeholder = isSignup ? 'At least 6 characters' : 'Enter your password';
+        el.authPasswordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
+        el.authSubmitBtn.textContent = isSignup ? 'Create Account' : 'Sign In';
+      }
+      el.authTabLogin.addEventListener('click', () => setAuthMode('login'));
+      el.authTabSignup.addEventListener('click', () => setAuthMode('signup'));
+
+      el.passwordAuthForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showGateError('');
+        const phone = el.authPhoneInput.value.trim();
+        const password = el.authPasswordInput.value;
+        if (!phone) {
+          showGateError('Enter a valid 10-digit mobile number.');
+          return;
+        }
+        if (!password) {
+          showGateError('Enter your password.');
+          return;
+        }
+        if (authMode === 'signup') {
+          const name = el.authNameInput.value.trim();
+          if (name.length < 2) {
+            showGateError('Enter a username (at least 2 characters).');
+            return;
+          }
+          if (password.length < 6) {
+            showGateError('Password must be at least 6 characters.');
+            return;
+          }
+          if (password !== el.authConfirmInput.value) {
+            showGateError('Passwords do not match.');
+            return;
+          }
+        }
+        el.authSubmitBtn.disabled = true;
+        try {
+          const endpoint = authMode === 'signup' ? '/api/player/register' : '/api/player/login';
+          const payload = authMode === 'signup'
+            ? {
+                phone,
+                name: el.authNameInput.value.trim(),
+                password,
+                referralCode: el.authRefInput.value.trim().toUpperCase(),
+              }
+            : { phone, password };
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showGateError(data.error || (authMode === 'signup' ? 'Could not create account.' : 'Invalid mobile number or password.'));
+            return;
+          }
+          localStorage.setItem(TOKEN_KEY, data.sessionToken);
+          state.token = data.sessionToken;
+          el.authPasswordInput.value = '';
+          el.authConfirmInput.value = '';
+          await loadState();
+        } catch {
+          showGateError('Connection failed. Please try again.');
+        } finally {
+          el.authSubmitBtn.disabled = false;
+        }
+      });
+
+      el.primaryBtn.addEventListener('click', () => {
+        if (state.phase === 'playing' && state.activeRound && state.activeRound.revealedTiles.length > 0) {
+          handleCashout();
+        } else {
+          handleStartRound();
+        }
+      });
+
+      el.randomBtn.addEventListener('click', handleRandomBlock);
+
+      el.halfBtn.addEventListener('click', () => {
+        const cur = Number(el.betInput.value) || state.bet;
+        const next = Math.max(state.minBet, Math.min(state.maxBet, roundMoney(cur / 2)));
+        state.bet = next;
+        el.betInput.value = String(next);
+      });
+
+      el.doubleBtn.addEventListener('click', () => {
+        const cur = Number(el.betInput.value) || state.bet;
+        const cap = state.balance > 0 ? Math.min(state.balance, state.maxBet) : state.maxBet;
+        const next = Math.max(state.minBet, roundMoney(Math.min(cap, cur * 2)));
+        state.bet = next;
+        el.betInput.value = String(next);
+      });
+
+      el.maxBtn.addEventListener('click', () => {
+        if (state.balance < state.minBet) return;
+        state.bet = roundMoney(Math.min(state.balance, state.maxBet));
+        el.betInput.value = String(state.bet);
+      });
+
+      function setMines(val) {
+        if (state.phase === 'playing') return;
+        state.mines = Math.max(MIN_MINES, Math.min(MAX_MINES, Math.round(Number(val) || MIN_MINES)));
+        updateUI();
+      }
+      el.mineSlider.addEventListener('input', (e) => setMines(e.target.value));
+      el.mineSelect.addEventListener('change', (e) => setMines(e.target.value));
+      el.presetBtns.forEach((b) => b.addEventListener('click', () => setMines(b.dataset.mines)));
+
+      el.muteBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        el.soundOn.style.display = state.muted ? 'none' : 'block';
+        el.soundOff.style.display = state.muted ? 'block' : 'none';
+        el.muteText.textContent = state.muted ? 'Muted' : 'Sound';
+      });
+
+      initMineSelect();
+      initGrid();
+      renderHistory();
+      updateUI();
+      loadState();
+    })();
+  </script>
+</body>
+</html>

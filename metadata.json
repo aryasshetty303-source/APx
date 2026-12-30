@@ -1,0 +1,6 @@
+{
+  "name": "SkyPillar Challenge",
+  "description": "Online HTML5 Flappy Bird pillar challenge with live scoring, payment QR verification, and separate Player and Host consoles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
